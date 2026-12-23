@@ -376,11 +376,16 @@ class WtP:
             def newline_probability_fn(logits):
                 return sigmoid(logits[:, Constants.NEWLINE_INDEX])
 
-            # add back empty strings
+            # Blank inputs skipped inference. Keep their original character positions.
             for i in empty_string_indices:
-                outer_batch_logits.insert(i, np.ones([1, 1]) * -np.inf)
+                outer_batch_logits.insert(i, None)
 
             for i, (text, logits) in enumerate(zip(outer_batch_texts, outer_batch_logits)):
+                if logits is None:
+                    zeros = np.zeros(len(text), dtype=np.float32)
+                    yield (zeros, zeros) if return_paragraph_probabilities else zeros
+                    continue
+
                 if style is not None:
                     sentence_probs = clf.predict_proba(logits)[:, 1]
                     newline_probs = newline_probability_fn(logits)
@@ -1064,11 +1069,16 @@ class SaT:
             else:
                 outer_batch_logits = []
 
-            # add back empty strings
+            # Blank inputs skipped inference. Keep their original character positions.
             for i in empty_string_indices:
-                outer_batch_logits.insert(i, np.ones([1, 1]) * -np.inf)
+                outer_batch_logits.insert(i, None)
 
             for i, (text, logits) in enumerate(zip(outer_batch_texts, outer_batch_logits)):
+                if logits is None:
+                    zeros = np.zeros(len(text), dtype=np.float32)
+                    yield (zeros, zeros) if return_paragraph_probabilities else zeros
+                    continue
+
                 sentence_probs = newline_probs = newline_probability_fn(logits)
 
                 if remove_whitespace_before_inference:

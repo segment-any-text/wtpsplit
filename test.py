@@ -240,6 +240,26 @@ Daniel Wroughton Craig CMG (born 2 March 1968) is an English actor who gained in
     assert paragraph2.startswith("Daniel Wroughton Craig CMG (born 2 March 1968) is")
 
 
+@pytest.mark.parametrize("segmenter", [SaT, WtP])
+@pytest.mark.parametrize("remove_spaces", [False, True])
+def test_blank_input_probabilities(segmenter, remove_spaces):
+    # Blank inputs skip inference, so no model weights are needed.
+    model = segmenter.__new__(segmenter)
+    texts = ["", "   ", "\t\n", " \t "]
+    results = list(
+        model.predict_proba(
+            texts,
+            outer_batch_size=2,
+            remove_whitespace_before_inference=remove_spaces,
+            return_paragraph_probabilities=True,
+        )
+    )
+    assert len(results) == len(texts)
+    for text, (sentence_probs, newline_probs) in zip(texts, results):
+        np.testing.assert_array_equal(sentence_probs, np.zeros(len(text)))
+        np.testing.assert_array_equal(newline_probs, np.zeros(len(text)))
+
+
 def test_split_empty_strings():
     sat = SaT("segment-any-text/sat-3l", hub_prefix=None)
 
